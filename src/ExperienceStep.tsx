@@ -57,6 +57,7 @@ const experienceFields: ExperienceField[] = [
   },
 ]
 
+// This step receives navigation callbacks and one derived busy flag from App.
 type ExperienceProps = {
   onBack: () => void
   onSkip: () => void
@@ -70,14 +71,17 @@ export default function ExperienceStep({
   isBusy,
   onNext,
 }: ExperienceProps) {
+  // control is required by useFieldArray, while register/errors handle the individual inputs.
   const {
     control,
     register,
     formState: { errors },
   } = useFormContext<FormData>()
+  // useFieldArray manages a repeatable list inside the form without separate React state.
   const { fields, append, remove, replace } = useFieldArray({
     control,
     name: 'experience',
+    // RHF adds this synthetic key so React list rendering stays stable.
     keyName: 'fieldId',
   })
 
@@ -94,6 +98,7 @@ export default function ExperienceStep({
         </div>
         <button
           className="secondary-button"
+          // append inserts a brand-new experience object into the array.
           onClick={() => append(createExperienceItem())}
           type="button"
         >
@@ -112,11 +117,13 @@ export default function ExperienceStep({
           </article>
         ) : null}
         {fields.map((item, index) => (
+          // fields is the RHF-managed array snapshot used to render each repeated block.
           <article className="experience-card" key={item.fieldId}>
             <div className="experience-card-header">
               <h3>Experience {index + 1}</h3>
               <button
                 className="text-button"
+                // remove deletes a single item by index and shifts the remaining items.
                 onClick={() => remove(index)}
                 type="button"
               >
@@ -126,6 +133,7 @@ export default function ExperienceStep({
 
             <div className="field-grid">
               {experienceFields.map((field) => {
+                // Nested array errors mirror the same experience[index].field structure.
                 const errorMessage = errors.experience?.[index]?.[field.key]?.message
 
                 return (
@@ -145,6 +153,7 @@ export default function ExperienceStep({
                         className={errorMessage ? 'field-input field-input-error' : 'field-input'}
                         rows={4}
                         placeholder={field.placeholder}
+                        // register binds each repeated textarea to experience[index].fieldName.
                         {...register(`experience.${index}.${field.key}`)}
                       />
                     ) : (
@@ -159,6 +168,7 @@ export default function ExperienceStep({
                         className={errorMessage ? 'field-input field-input-error' : 'field-input'}
                         type={field.type}
                         placeholder={field.placeholder}
+                        // register does the same for repeated input elements.
                         {...register(`experience.${index}.${field.key}`)}
                       />
                     )}
@@ -185,6 +195,7 @@ export default function ExperienceStep({
         <button
           className="secondary-button"
           onClick={() => {
+            // replace([]) clears the array in the form store when the user skips the step.
             replace([])
             onSkip()
           }}

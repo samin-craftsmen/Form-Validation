@@ -41,12 +41,14 @@ export default function ReviewSubmitStep({
         <div className="review-panel">
           <h3>Experience</h3>
           <div className="stacked-list compact-list">
+            {/* An empty array means the user explicitly skipped the experience step. */}
             {data.experience.length === 0 ? (
               <article className="review-experience">
                 <h4>No job experience</h4>
                 <p>The applicant skipped the experience step.</p>
               </article>
             ) : null}
+            {/* The review screen renders the current form snapshot rather than separate local state. */}
             {data.experience.map((item, index) => (
               <article className="review-experience" key={item.id}>
                 <h4>Experience {index + 1}</h4>
@@ -80,6 +82,7 @@ export default function ReviewSubmitStep({
         <button className="secondary-button" onClick={onBack} type="button">
           Back
         </button>
+        {/* App passes the handleSubmit wrapper here, so clicking runs final validation first. */}
         <button className="primary-button" disabled={isBusy} onClick={onSubmit} type="button">
           <span className="button-content">
             {isBusy ? <span className="button-spinner" aria-hidden="true" /> : null}

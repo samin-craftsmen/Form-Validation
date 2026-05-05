@@ -19,12 +19,14 @@ export type FormData = {
   experience: ExperienceItem[]
 }
 
+// These values populate the first render before the user types anything.
 export const initialPersonalInfo: PersonalInfo = {
   fullName: '',
   email: '',
   phone: '',
 }
 
+// Each experience block needs a stable id so React and the review screen can key entries safely.
 export function createExperienceItem(): ExperienceItem {
   return {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,

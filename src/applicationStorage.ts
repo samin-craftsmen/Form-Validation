@@ -6,6 +6,7 @@ export type SubmittedApplication = FormData & {
 
 const STORAGE_KEY = 'submitted-applications'
 
+// This type guard filters unknown JSON values into the shape the app expects.
 function isStoredApplication(value: unknown): value is SubmittedApplication {
   if (!value || typeof value !== 'object') {
     return false
@@ -23,10 +24,12 @@ function isStoredApplication(value: unknown): value is SubmittedApplication {
   )
 }
 
+// Email comparisons should ignore case and accidental surrounding whitespace.
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase()
 }
 
+// Read and validate persisted submissions from localStorage.
 export function getStoredApplications(): SubmittedApplication[] {
   if (typeof window === 'undefined') {
     return []
@@ -49,6 +52,7 @@ export function getStoredApplications(): SubmittedApplication[] {
   }
 }
 
+// Duplicate detection works off normalized email values from local storage.
 export function hasStoredEmail(email: string): boolean {
   const normalizedEmail = normalizeEmail(email)
 
@@ -58,6 +62,7 @@ export function hasStoredEmail(email: string): boolean {
   )
 }
 
+// Successful submissions are appended locally so the mock app can remember them between refreshes.
 export function saveSubmittedApplication(data: FormData): SubmittedApplication {
   const nextApplication: SubmittedApplication = {
     ...data,

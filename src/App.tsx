@@ -24,16 +24,20 @@ type Toast = {
   tone: 'success' | 'error'
 }
 
+// React Hook Form uses this object to seed the entire form with initial values.
 const initialForm: FormData = {
   personal: initialPersonalInfo,
   experience: [createExperienceItem()],
 }
 
 export default function App() {
+  // This local React state controls which step is visible.
   const [step, setStep] = useState<Step>('home')
+  // This tracks the async submit request, separate from form validation state.
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [toast, setToast] = useState<Toast | null>(null)
   const [submitError, setSubmitError] = useState('')
+  // useForm creates one shared form store for all steps in the wizard.
   const methods = useForm<FormData>({
     defaultValues: initialForm,
     mode: 'onBlur',
@@ -49,6 +53,7 @@ export default function App() {
     formState: { isValidating },
   } = methods
 
+  // Reset returns the form to its original values when the user starts over.
   function resetApplication() {
     reset({
       personal: initialPersonalInfo,
@@ -58,6 +63,7 @@ export default function App() {
     setSubmitError('')
   }
 
+  // This custom validator supplements the Zod schema with an app-level duplicate check.
   function validateUniqueEmail(email: string): true | string {
     if (!email.trim()) {
       return true
@@ -68,11 +74,13 @@ export default function App() {
       : true
   }
 
+  // Skipping the experience step keeps the current form data and jumps to review.
   function skipExperience() {
     setSubmitError('')
     setStep('review')
   }
 
+  // trigger validates only the personal section before moving to the next screen.
   async function goToExperienceStep() {
     setSubmitError('')
     const isValid = await trigger('personal', { shouldFocus: true })
@@ -84,6 +92,7 @@ export default function App() {
     setStep('experience')
   }
 
+  // This does the same targeted validation for the experience array.
   async function goToReviewStep() {
     setSubmitError('')
     const isValid = await trigger('experience', { shouldFocus: true })
@@ -95,6 +104,7 @@ export default function App() {
     setStep('review')
   }
 
+  // If final submit validation fails, route the user back to the first failing step.
   function handleInvalidSubmission(errors: FieldErrors<FormData>) {
     setSubmitError('')
 
@@ -108,9 +118,11 @@ export default function App() {
     }
   }
 
+  // handleSubmit passes the fully validated form values into this async submit flow.
   async function submitApplication(values: FormData) {
     setSubmitError('')
 
+    // Re-check uniqueness at submit time in case storage changed after initial validation.
     if (hasStoredEmail(values.personal.email)) {
       setError('personal.email', {
         message: 'An application with this email already exists.',
@@ -123,7 +135,9 @@ export default function App() {
     setIsSubmitting(true)
 
     try {
+      // The mock server simulates a real network request.
       await submitApplicationRequest(values)
+      // Persist successful applications locally so later submissions can detect duplicates.
       saveSubmittedApplication(values)
       console.log('Submitting application:', values)
       resetApplication()
@@ -185,8 +199,10 @@ export default function App() {
   if (step === 'personal') {
     return (
       <main className="page-shell">
+        {/* FormProvider exposes the same form instance to nested step components. */}
         <FormProvider {...methods}>
           <PersonalInfoStep
+            // Children treat validation and submission as one shared "busy" UI state.
             isBusy={isValidating || isSubmitting}
             onNext={goToExperienceStep}
             validateUniqueEmail={validateUniqueEmail}
@@ -211,6 +227,7 @@ export default function App() {
     )
   }
 
+  // getValues reads the current form snapshot so the review screen can show a summary.
   const reviewData = getValues()
 
   return (

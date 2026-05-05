@@ -30,6 +30,7 @@ const personalFields: PersonalField[] = [
   },
 ]
 
+// The step receives UI state and actions from App rather than owning wizard state itself.
 type PersonalInfoProps = {
   isBusy: boolean
   onNext: () => void
@@ -41,6 +42,7 @@ export default function PersonalInfoStep({
   onNext,
   validateUniqueEmail,
 }: PersonalInfoProps) {
+  // useFormContext reads the shared form instance provided higher up by FormProvider.
   const {
     register,
     formState: { errors },
@@ -51,12 +53,12 @@ export default function PersonalInfoStep({
       <p className="step-indicator">Step 1 of 3</p>
       <h2>Personal Information</h2>
       <p className="section-copy">
-        Tell us how to reach you. These fields are driven from a config array so
-        you can extend the step without rewriting the JSX.
+        Tell us how to reach you. 
       </p>
 
       <div className="field-grid">
         {personalFields.map((field) => {
+          // React Hook Form stores nested errors using the same path shape as the form data.
           const errorMessage = errors.personal?.[field.key]?.message
 
           return (
@@ -69,8 +71,10 @@ export default function PersonalInfoStep({
                 className={errorMessage ? 'field-input field-input-error' : 'field-input'}
                 type={field.type}
                 placeholder={field.placeholder}
+                // register wires this input into the form store and validation pipeline.
                 {...register(`personal.${field.key}`, {
                   validate:
+                    // The email field adds a custom validator on top of the shared Zod schema.
                     field.key === 'email'
                       ? (value) => validateUniqueEmail(value)
                       : undefined,
@@ -87,6 +91,7 @@ export default function PersonalInfoStep({
       </div>
 
       <div className="actions actions-end">
+        {/* The parent controls when this step should be disabled while work is in progress. */}
         <button className="primary-button" onClick={onNext} disabled={isBusy} type="button">
           <span className="button-content">
             {isBusy ? <span className="button-spinner" aria-hidden="true" /> : null}

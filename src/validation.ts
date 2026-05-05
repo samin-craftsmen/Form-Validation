@@ -12,6 +12,7 @@ export type ExperienceErrors = Record<
   Partial<Record<ExperienceFieldKey | 'form', string>>
 >
 
+// Personal info rules are shared by React Hook Form through the Zod resolver.
 export const personalInfoSchema = z.object({
   fullName: z.string().trim().min(1, 'Full name is required.'),
   email: z.email('Enter a valid email address.'),
@@ -22,6 +23,7 @@ export const personalInfoSchema = z.object({
     .regex(/^[+\d()\s-]{7,}$/, 'Enter a valid phone number.'),
 })
 
+// Each experience row uses the same schema, then superRefine adds cross-field checks.
 export const experienceItemSchema = z
   .object({
     id: z.string(),
@@ -37,10 +39,12 @@ export const experienceItemSchema = z
     summary: z.string().trim(),
   })
   .superRefine((value, context) => {
+    // Skip date ordering rules until both dates exist.
     if (!value.startDate || !value.endDate) {
       return
     }
 
+    // Cross-field validation belongs here because it depends on two inputs at once.
     if (value.endDate < value.startDate) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
@@ -50,15 +54,18 @@ export const experienceItemSchema = z
     }
   })
 
+// This schema is useful when validating only the experience step in isolation.
 export const experienceStepSchema = z.object({
   experience: z.array(experienceItemSchema),
 })
 
+// The full application schema powers the resolver passed into useForm.
 export const applicationSchema = z.object({
   personal: personalInfoSchema,
   experience: z.array(experienceItemSchema),
 }) satisfies z.ZodType<FormData>
 
+// These helpers are not used by RHF directly, but they show how to map Zod issues by field.
 export function getPersonalErrors(values: PersonalInfo): PersonalErrors {
   const result = personalInfoSchema.safeParse(values)
   if (result.success) {
@@ -76,6 +83,7 @@ export function getPersonalErrors(values: PersonalInfo): PersonalErrors {
   return errors
 }
 
+// Array validation issues include the item index, so this function rebuilds a per-item error map.
 export function getExperienceErrors(values: ExperienceItem[]): ExperienceErrors {
   const result = experienceStepSchema.safeParse({ experience: values })
   if (result.success) {
